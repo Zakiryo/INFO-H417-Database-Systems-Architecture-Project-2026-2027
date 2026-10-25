@@ -5,10 +5,21 @@
  * Input/Output
  ******************************************************************************/
 
- /******************************************************************************
- * Constructor
- ******************************************************************************/
+CREATE TYPE genomic_region;
 
- /******************************************************************************
- * Operators
- ******************************************************************************/
+CREATE FUNCTION genomic_region_in(cstring)
+    RETURNS genomic_region
+    AS 'MODULE_PATHNAME'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION genomic_region_out(genomic_region)
+    RETURNS cstring
+    AS 'MODULE_PATHNAME'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE TYPE genomic_region (
+    internallength = 12,
+    input          = genomic_region_in,
+    output         = genomic_region_out,
+    alignment      = int4
+);
