@@ -8,6 +8,13 @@ Prérequis : l'image `info-h417-course-image:latest` est construite ou chargée 
 
 ### 1. Lancer le conteneur
 
+Cloner le dépôt et se positionner à la racine :
+
+```sh
+git clone https://github.com/Zakiryo/INFO-H417-Database-Systems-Architecture-Project-2026-2027.git popgen
+cd /popgen
+```
+
 Depuis la racine du dépôt :
 
 ```sh
@@ -39,7 +46,6 @@ psql
 
 ```sql
 CREATE EXTENSION popgen;
-\dx   -- popgen doit apparaître dans la liste
 ```
 
 ### Après une modification du code
@@ -49,7 +55,7 @@ CREATE EXTENSION popgen;
 make clean && make && make install
 ```
 
-Puis dans `psql`, reconnectez-vous (`\c`) pour que la nouvelle bibliothèque soit chargée. Si le script SQL a changé, recrée aussi l'extension :
+Recréer l'extension :
 
 ```sql
 DROP EXTENSION popgen;
