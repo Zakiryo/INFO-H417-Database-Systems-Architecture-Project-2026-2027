@@ -1,7 +1,6 @@
 #include "popgen.h"
 
-static genomic_region *
-genomic_region_make(int32 chrom, int32 start, int32 end)
+static genomic_region *genomic_region_make(int32 chrom, int32 start, int32 end)
 {
     genomic_region *r = palloc0(sizeof(genomic_region));
     r->chrom_number = chrom;
@@ -14,8 +13,7 @@ genomic_region_make(int32 chrom, int32 start, int32 end)
  * Parsing
  ******************************************************************************/
 
-genomic_region *
-genomic_region_parse(const char *str)
+genomic_region *genomic_region_parse(const char *str)
 {
     int32 chrom, start, end;
     int char_read = 0;
@@ -43,8 +41,7 @@ genomic_region_parse(const char *str)
     return genomic_region_make(chrom, start, end);
 }
 
-char *
-genomic_region_to_str(const genomic_region *r)
+char *genomic_region_to_str(const genomic_region *r)
 {
     if (r->start_position == r->end_position)
         return psprintf("%d:%d", r->chrom_number, r->start_position);
@@ -114,8 +111,7 @@ Datum genomic_region_overlaps(PG_FUNCTION_ARGS)
                    r2->start_position <= r1->end_position);
 }
 
-static bool
-contains(const genomic_region *r1, const genomic_region *r2)
+static bool contains(const genomic_region *r1, const genomic_region *r2)
 {
     return r1->chrom_number == r2->chrom_number &&
            r1->start_position <= r2->start_position &&
