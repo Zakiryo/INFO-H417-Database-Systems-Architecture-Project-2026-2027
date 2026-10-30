@@ -1,0 +1,30 @@
+A : Yohan
+Makefile, .control, SQL d'install, structure du repo
+Type genomic_region et fonctions (I/O, accesseurs, &&, @>, <@, =) -> prérequis : Makefile, .control, SQL d'install
+Type genotype et fonctions (I/O RLE, get, substr, counts, @>) -> prérequis : genomic_region
+genotype(c1, c2, ref), remplissage individual_genotype -> prérequis : types dna et genotype, reference_seq rempli
+Q4 -> prérequis : individual_genotype rempli
+
+B : Abdeslam
+Type dna et fonctions (I/O, dna(), region, length, substr) -> prérequis : genomic_region
+Test des 5 Mo (length/substr vs ::text) -> prérequis : dna avec length et substr
+Remplissage individual_seq -> prérequis : type dna, tables.sql exécuté
+Q5 -> prérequis : individual_seq et individual_genotype remplis
+
+C : Emmanuel
+Agrégat reference -> prérequis : type dna
+Remplissage reference_seq -> prérequis : agrégat reference validé, individual_seq rempli
+Q3 -> prérequis : agrégat reference validé, individual_seq rempli
+Chargement du dataset (schema.sql, load.sql) -> prérequis : aucun
+tables.sql -> prérequis : types dna et genotype créés
+
+D : Nathanael
+Agrégat genetic_distance -> prérequis : type genotype
+Q2 -> prérequis : agrégat genetic_distance validé, individual_genotype rempli
+Index GIN (opclass, cas des motifs en 0 et ?) -> prérequis : genotype avec I/O et @> validés
+Q1 -> prérequis : index créé, individual_genotype rempli
+
+Pour tous
+Prévenir des commits/types terminés et validés
+Assemblage du fichier SQL final -> prérequis : Q1 à Q5 terminées
+Slides de son propre module -> prérequis : module terminé et validé
