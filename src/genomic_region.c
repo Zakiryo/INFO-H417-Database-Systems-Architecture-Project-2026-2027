@@ -1,6 +1,6 @@
 #include "popgen.h"
 
-static genomic_region *
+genomic_region *
 genomic_region_make(int32 chrom, int32 start, int32 end)
 {
     genomic_region *r = palloc0(sizeof(genomic_region));

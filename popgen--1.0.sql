@@ -2,7 +2,7 @@
 \echo Use "CREATE EXTENSION popgen" to load this file. \quit
 
 /******************************************************************************
- * Inputs/Outputs
+ * Inputs/Outputs genomic_region
  ******************************************************************************/
 
 CREATE FUNCTION genomic_region_in(cstring)
@@ -16,6 +16,25 @@ CREATE FUNCTION genomic_region_out(genomic_region)
     LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /******************************************************************************
+ * Inputs/Outputs dna
+ ******************************************************************************/
+
+CREATE FUNCTION dna_in(cstring)
+RETURNS dna
+AS 'MODULE_PATHNAME', 'dna_in'
+LANGUAGE C IMMUTABLE STRICT;
+
+CREATE FUNCTION dna(text, text)
+RETURNS dna
+AS 'MODULE_PATHNAME', 'dna_constructor'
+LANGUAGE C IMMUTABLE STRICT;
+
+CREATE FUNCTION dna_out(dna)
+RETURNS cstring
+AS 'MODULE_PATHNAME', 'dna_out'
+LANGUAGE C IMMUTABLE STRICT;
+
+/******************************************************************************
  * Types
  ******************************************************************************/
 
@@ -24,6 +43,14 @@ CREATE FUNCTION genomic_region_out(genomic_region)
     input          = genomic_region_in,
     output         = genomic_region_out,
     alignment      = int4
+);
+
+CREATE TYPE dna (
+    INTERNALLENGTH = VARIABLE,
+    INPUT          = dna_in,
+    OUTPUT         = dna_out,
+    ALIGNMENT      = int4,
+    STORAGE        = extended
 );
 
 /******************************************************************************
