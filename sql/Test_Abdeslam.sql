@@ -6,12 +6,42 @@ FROM rental
 
 
 CREATE EXTENSION popgen;
+-- DROP EXTENSION popgen;
 
 /* Test chrom - start - end */
 
 SELECT chrom('2:1000-2000');
 SELECT "start"('2:1000-2000');
 SELECT "end"('2:1000-2000');
+SELECT '2:1-10'::genomic_region && '2:10-20'::genomic_region;
+SELECT '2:1-10'::genomic_region && '3:1-10'::genomic_region;
+SELECT '2:1-100'::genomic_region <@ '2:1-100'::genomic_region;
+SELECT '2:1-10' = '2:1-10';
+
+
+/* Tests dna */
+
+SELECT '2:1001-1007 GATTACA'::dna;
+-- 2:1001-1007 GATTACA
+
+SELECT dna('2:1-7', 'GATTACA');
+-- 2:1-7 GATTACA
+
+SELECT dna('2:1-7', 'GAT');
+-- ERROR:  sequence length (3) does not match region length (7)
+
+-- s := dna('1:1-5000000', repeat('ACGT', 1250000)); -> à ajouter si possible
+SELECT dna('1:1-5000000', repeat('ACGT', 1250000));
+
+SELECT region( dna('1:1-5000000', repeat('ACGT', 1250000)));
+
+SELECT region('2:1-3 GAT'::dna);
+SELECT region('2:1-3 GAT');
+
+SELECT length('2:1-3 GAT'::dna);
+SELECT dna_length('2:1-3 GAT');
+
+
 
 /* Création des tables OK */
 CREATE TABLE species (

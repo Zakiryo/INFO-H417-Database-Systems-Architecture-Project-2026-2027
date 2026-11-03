@@ -43,8 +43,8 @@ dna_make(genomic_region gr, const char *dna_str)
     size_t size;
     dna   *r;
 
-    len = strlen(dna_str);
-    expected = (size_t) gr.end_position - gr.start_position + 1;
+    len = strlen(dna_str);                                          // taille du string sans \0
+    expected = (size_t) gr.end_position - gr.start_position + 1;    // casting de la taille du genomic_region en type size_t 
 
     if (len != expected)
         ereport(ERROR,
@@ -166,4 +166,142 @@ dna_out(PG_FUNCTION_ARGS)
                             d->region.end_position,
                             d->seq);
     PG_RETURN_CSTRING(result);
+    
 }
+
+/******************************************************************************
+ * Functions
+ ******************************************************************************/
+
+PG_FUNCTION_INFO_V1(region);
+Datum
+region(PG_FUNCTION_ARGS)
+{
+    // Complex *c = PG_GETARG_COMPLEX_P(0);
+
+    dna *d = (dna *) PG_GETARG_VARLENA_P(0);
+
+    genomic_region *result;
+
+    result = genomic_region_make(d->region.chrom_number,
+                                 d->region.start_position,
+                                 d->region.end_position);
+
+    PG_FREE_IF_COPY(d, 0);
+
+    PG_RETURN_GENOMIC_REGION_P(result);
+}
+
+
+PG_FUNCTION_INFO_V1(length);
+Datum
+length(PG_FUNCTION_ARGS)
+{
+    // Complex *c = PG_GETARG_COMPLEX_P(0);
+
+    dna *d = (dna *) PG_GETARG_VARLENA_P(0);
+
+    int result = strlen(d->seq);
+
+    PG_FREE_IF_COPY(d, 0);
+
+    PG_RETURN_INT32(result);
+}
+
+PG_FUNCTION_INFO_V1(dna_length);
+Datum
+dna_length(PG_FUNCTION_ARGS)
+{
+    // Complex *c = PG_GETARG_COMPLEX_P(0);
+
+    dna *d = (dna *) PG_GETARG_VARLENA_P(0);
+
+    int result = strlen(d->seq);
+
+    PG_FREE_IF_COPY(d, 0);
+
+    PG_RETURN_INT32(result);
+}
+
+
+PG_FUNCTION_INFO_V1(dna_substr);
+Datum
+dna_substr(PG_FUNCTION_ARGS)
+{
+    dna            *d = PG_GETARG_DNA_P(0);
+    genomic_region *gr = PG_GETARG_GENOMIC_REGION_P(1);
+    char            *result_str;
+    char            *result;
+    int             offset;
+    int             len;
+
+    if (d->region.chrom_number != gr->chrom_number ||
+        gr->start_position < d->region.start_position ||
+        gr->end_position > d->region.end_position)
+        ereport(ERROR,
+                (errcode(ERRCODE_INVALID_PARAMETER_VALUE),
+                 errmsg("Le range de region n'est pas inclu dans la region de dna rrgion")));
+
+    offset = gr->start_position - d->region.start_position;
+    len = gr->end_position - gr->start_position + 1;
+
+    result_str = pnstrdup(d->seq + offset, len);
+
+    result = psprintf("%d:%d-%d %s", d->region.chrom_number, gr->start_position, gr->end_position, result_str);
+
+    PG_RETURN_TEXT_P(cstring_to_text(result));
+    
+}
+
+
+// PG_FUNCTION_INFO_V1(substr);
+// Datum
+// substr(PG_FUNCTION_ARGS)
+// {
+//     // Complex *c = PG_GETARG_COMPLEX_P(0);
+
+//     char *dna_str = PG_GETARG_CSTRING(0);
+//     char *gr_str = PG_GETARG_CSTRING(1);
+//     genomic_region *gr;
+
+//     // gr = genomic_region_parse(gr_str)
+
+//     int chrom_dna, start_dna, end_dna;
+//     int chrom, start, end;
+//     int n = 0
+//     char str_
+
+//     bool error = true
+
+//     char *substr_ = NULL
+
+//     if (sscanf(dna_str, "%d:%d-%d %d", &chrom_dna, &start_dna, &end_dna, &n) == 4)
+//     {
+//         if (sscanf(gr_str, "%d:%d-%d", &chrom, &start, &end) == 3)
+//         {
+//             str_ = dna_str + n;
+//             while (*str_ == ' ')
+//                 str_++;
+
+//             if (chrom_dna == chrom && start_dna <= start && end_dna >= end)
+//             {
+//                 error = false;
+
+//                 *substr_ = pnstrdup(str_, end - start + 1);
+//             }
+//         }
+//     }
+
+//     if (error)
+//     {
+//         ereport(ERROR,
+//                 (errcode(ERRCODE_INVALID_TEXT_REPRESENTATION),
+//                  errmsg("invalid input syntax for type dna or genomic_region")));   
+//     }
+
+
+
+//     PG_FREE_IF_COPY(d, 0);
+
+//     PG_RETURN_TEXT_P(cstring_to_text(substr_));
+// }

@@ -54,7 +54,7 @@ CREATE TYPE dna (
 );
 
 /******************************************************************************
- * Functions
+ * Functions genomic_region
  ******************************************************************************/
 
 CREATE FUNCTION chrom(genomic_region)
@@ -71,6 +71,34 @@ CREATE FUNCTION "end"(genomic_region)
     RETURNS integer
     AS 'MODULE_PATHNAME', 'end'
     LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+/******************************************************************************
+ * Functions dna
+ ******************************************************************************/
+
+CREATE FUNCTION region(dna)
+    RETURNS genomic_region
+    AS 'MODULE_PATHNAME', 'region'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION region(text)
+RETURNS genomic_region
+AS $$ SELECT region($1::dna) $$
+LANGUAGE SQL IMMUTABLE STRICT;
+
+CREATE FUNCTION length(dna)
+    RETURNS integer
+    AS 'MODULE_PATHNAME', 'length'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION dna_length(dna) RETURNS int4
+AS 'MODULE_PATHNAME', 'dna_length'
+LANGUAGE C IMMUTABLE STRICT;
+
+CREATE FUNCTION substr(dna, genomic_region)
+RETURNS text
+AS 'MODULE_PATHNAME', 'dna_substr'
+LANGUAGE C IMMUTABLE STRICT;
 
 /******************************************************************************
  * Operators

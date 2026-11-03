@@ -53,10 +53,21 @@ typedef struct
 
 typedef struct
 {
-    int32          vl_len_;
+    int32          vl_len_;         // vl_len_ est l’en-tête de longueur du format varlena : il contient la taille totale (en octets) de la valeur, en-tête compris. C’est ce qui permet à PostgreSQL de savoir où votre valeur commence et où elle se termine sans rien connaître de son contenu.
     genomic_region region;
     char           seq[FLEXIBLE_ARRAY_MEMBER];
 } dna;
+
+/*
+vl_len_ permet l'utilisation de ces macros:
+
+Macro	                    Rôle
+SET_VARSIZE(r, size)	    écrit la taille totale (à faire une fois, à la création)
+VARSIZE(r)	                lit la taille totale, en-tête inclus
+VARDATA(r)	                pointe vers les données après l’en-tête
+VARHDRSZ	                taille de l’en-tête (4 octets)
+
+*/
 
 #define DatumGetGenomicRegionP(X)     ((genomic_region *) DatumGetPointer(X))
 #define GenomicRegionPGetDatum(X)     PointerGetDatum(X)
