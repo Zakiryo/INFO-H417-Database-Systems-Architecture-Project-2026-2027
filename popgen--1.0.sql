@@ -5,6 +5,8 @@
  * Inputs/Outputs
  ******************************************************************************/
 
+ /***************************** genomic_region ********************************/
+
 CREATE FUNCTION genomic_region_in(cstring)
     RETURNS genomic_region
     AS 'MODULE_PATHNAME'
@@ -14,6 +16,8 @@ CREATE FUNCTION genomic_region_out(genomic_region)
     RETURNS cstring
     AS 'MODULE_PATHNAME'
     LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+ /***************************** genotype ********************************/
 
 CREATE FUNCTION genotype_in(cstring)
     RETURNS genotype
@@ -48,6 +52,8 @@ CREATE TYPE genotype (
  * Functions
  ******************************************************************************/
 
+ /***************************** genomic_region ********************************/
+
 CREATE FUNCTION chrom(genomic_region)
     RETURNS integer
     AS 'MODULE_PATHNAME', 'chrom'
@@ -63,9 +69,43 @@ CREATE FUNCTION "end"(genomic_region)
     AS 'MODULE_PATHNAME', 'end'
     LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+ /***************************** genotype *************************************/
+
+CREATE FUNCTION region(genotype)
+    RETURNS genomic_region
+    AS 'MODULE_PATHNAME', 'region'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION length(genotype)
+    RETURNS integer
+    AS 'MODULE_PATHNAME', 'length'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION get(genotype, integer)
+    RETURNS smallint
+    AS 'MODULE_PATHNAME', 'get'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION substr(genotype, genomic_region)
+    RETURNS genotype
+    AS 'MODULE_PATHNAME', 'substr'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION counts_internal(g genotype, OUT n0 integer, OUT n1 integer, OUT n2 integer, OUT nmissing integer)
+    RETURNS record
+    AS 'MODULE_PATHNAME', 'counts'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION counts(genotype)
+    RETURNS TABLE (n0 integer, n1 integer, n2 integer, nmissing integer)
+    AS 'SELECT * FROM counts_internal($1)'
+    LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE;
+
 /******************************************************************************
  * Operators
  ******************************************************************************/
+
+  /***************************** genomic_region *******************************/
 
 CREATE FUNCTION genomic_region_overlaps(genomic_region, genomic_region)
     RETURNS boolean
@@ -113,4 +153,17 @@ CREATE OPERATOR = (
     RIGHTARG   = genomic_region,
     PROCEDURE  = genomic_region_eq,
     COMMUTATOR = =
+);
+
+ /***************************** genotype ********************************/
+
+CREATE FUNCTION genotype_contains(genotype, genotype)
+    RETURNS boolean
+    AS 'MODULE_PATHNAME'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR @> (
+    LEFTARG   = genotype,
+    RIGHTARG  = genotype,
+    PROCEDURE = genotype_contains
 );

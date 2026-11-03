@@ -111,7 +111,7 @@ Datum genomic_region_overlaps(PG_FUNCTION_ARGS)
                    r2->start_position <= r1->end_position);
 }
 
-static bool contains(const genomic_region *r1, const genomic_region *r2)
+bool genomic_region_includes(const genomic_region *r1, const genomic_region *r2)
 {
     return r1->chrom_number == r2->chrom_number &&
            r1->start_position <= r2->start_position &&
@@ -123,7 +123,7 @@ Datum genomic_region_contains(PG_FUNCTION_ARGS)
 {
     genomic_region *r1 = PG_GETARG_GENOMIC_REGION_P(0);
     genomic_region *r2 = PG_GETARG_GENOMIC_REGION_P(1);
-    PG_RETURN_BOOL(contains(r1, r2));
+    PG_RETURN_BOOL(genomic_region_includes(r1, r2));
 }
 
 PG_FUNCTION_INFO_V1(genomic_region_contained);
@@ -131,7 +131,7 @@ Datum genomic_region_contained(PG_FUNCTION_ARGS)
 {
     genomic_region *r1 = PG_GETARG_GENOMIC_REGION_P(0);
     genomic_region *r2 = PG_GETARG_GENOMIC_REGION_P(1);
-    PG_RETURN_BOOL(contains(r2, r1));
+    PG_RETURN_BOOL(genomic_region_includes(r2, r1));
 }
 
 PG_FUNCTION_INFO_V1(genomic_region_eq);

@@ -1,4 +1,5 @@
 #include "popgen.h"
+#include "funcapi.h"
 
 static genotype *genotype_make(const genomic_region *region, const genotype_run *runs, int32 nruns)
 {
@@ -97,4 +98,148 @@ Datum genotype_out(PG_FUNCTION_ARGS)
     genotype *g = PG_GETARG_GENOTYPE_P(0);
     char *result = genotype_to_str(g);
     PG_RETURN_CSTRING(result);
+}
+
+/******************************************************************************
+ * Functions
+ ******************************************************************************/
+
+PG_FUNCTION_INFO_V1(region);
+Datum region(PG_FUNCTION_ARGS)
+{
+    genotype *g = PG_GETARG_GENOTYPE_P(0);
+    genomic_region *result = palloc(sizeof(genomic_region));
+    *result = g->region;
+    PG_RETURN_GENOMIC_REGION_P(result);
+}
+
+PG_FUNCTION_INFO_V1(length);
+Datum length(PG_FUNCTION_ARGS)
+{
+    genotype *g = PG_GETARG_GENOTYPE_P(0);
+    PG_RETURN_INT32(g->region.end_position - g->region.start_position + 1);
+}
+
+PG_FUNCTION_INFO_V1(get);
+Datum get(PG_FUNCTION_ARGS)
+{
+    genotype *g = PG_GETARG_GENOTYPE_P(0);
+    int32 pos = PG_GETARG_INT32(1);
+    int32 start_of_current_run = g->region.start_position;
+    int32 i;
+
+    if (pos < g->region.start_position || pos > g->region.end_position)
+        ereport(ERROR, (errcode(ERRCODE_ARRAY_SUBSCRIPT_ERROR),
+                        errmsg("this position is outside the region of the genotype")));
+
+    /* browse all the runs from 1 to the requested position and return the value */
+    for (i = 0; i < g->nruns; i++)
+    {
+        if (pos < start_of_current_run + g->runs[i].length) /* search for the run containing pos */
+        {
+            if (g->runs[i].value == 3) /* for '?' cases */
+                PG_RETURN_NULL();
+            PG_RETURN_INT16(g->runs[i].value);
+        }
+        start_of_current_run += g->runs[i].length;
+    }
+
+    PG_RETURN_NULL(); /* never reached, to avoid compilation warning */
+}
+
+PG_FUNCTION_INFO_V1(substr);
+Datum substr(PG_FUNCTION_ARGS)
+{
+    genotype *g = PG_GETARG_GENOTYPE_P(0);
+    genomic_region *r = PG_GETARG_GENOMIC_REGION_P(1);
+    genotype_run *runs = palloc(g->nruns * sizeof(genotype_run));
+    int32 nruns = 0;
+    int32 start_of_current_run = g->region.start_position;
+    int32 i;
+
+    if (!genomic_region_includes(&g->region, r))
+        ereport(ERROR, (errcode(ERRCODE_INVALID_PARAMETER_VALUE),
+                        errmsg("region must be contained in the region of the genotype")));
+
+    /* browse all the runs to find the ones belonging the region */
+    for (i = 0; i < g->nruns; i++)
+    {
+        int32 start_pos = Max(start_of_current_run, r->start_position);
+        int32 end_pos = Min(start_of_current_run + g->runs[i].length - 1, r->end_position);
+
+        /* if the visited run belong the region, we copy it */
+        if (start_pos <= end_pos)
+        {
+            runs[nruns].value = g->runs[i].value;
+            runs[nruns].length = end_pos - start_pos + 1;
+            nruns++;
+        }
+        start_of_current_run += g->runs[i].length;
+    }
+
+    PG_RETURN_GENOTYPE_P(genotype_make(r, runs, nruns));
+}
+
+PG_FUNCTION_INFO_V1(counts);
+Datum counts(PG_FUNCTION_ARGS)
+{
+    genotype *g = PG_GETARG_GENOTYPE_P(0);
+    int32 n[4] = {0};
+    Datum values[4];
+    bool nulls[4] = {false}; /* declare that any column is null */
+    TupleDesc tupdesc; /* will contain the return row's schema */
+    int32 i;
+
+    for (i = 0; i < g->nruns; i++)
+        n[g->runs[i].value] += g->runs[i].length; /* counting each values */
+
+    get_call_result_type(fcinfo, NULL, &tupdesc); /* get the return row's schema*/
+    tupdesc = BlessTupleDesc(tupdesc);
+
+    for (i = 0; i < 4; i++)
+        values[i] = Int32GetDatum(n[i]); /* convert int32 to Datum */
+
+    PG_RETURN_DATUM(HeapTupleGetDatum(heap_form_tuple(tupdesc, values, nulls)));
+}
+
+/******************************************************************************
+ * Operators
+ ******************************************************************************/
+
+PG_FUNCTION_INFO_V1(genotype_contains);
+Datum genotype_contains(PG_FUNCTION_ARGS)
+{
+    genotype *g = PG_GETARG_GENOTYPE_P(0);
+    genotype *p = PG_GETARG_GENOTYPE_P(1);
+    int32 g_end = g->region.start_position + g->runs[0].length - 1; /* last position of the current run of g and p */
+    int32 p_end = p->region.start_position + p->runs[0].length - 1;
+    int32 gi = 0; /* index of the current run of g and p */
+    int32 pi = 0;
+    int32 end;
+
+    /* if the p region is not contained in g, the pattern doesn't match */
+    if (!genomic_region_includes(&g->region, &p->region))
+        PG_RETURN_BOOL(false);
+
+    /* skip the runs of g that end before the start of p */
+    while (g_end < p->region.start_position)
+    {
+        ++gi;
+        g_end += g->runs[gi].length;
+    }
+
+    for (;;)
+    {
+        /* check the current run for false values */
+        if (p->runs[pi].value != 3 && p->runs[pi].value != g->runs[gi].value)
+            PG_RETURN_BOOL(false);
+
+        end = Min(g_end, p_end); /* search first of the two ends */
+        if (end == p->region.end_position) /* check if the whole region of p has been compared */
+            PG_RETURN_BOOL(true);
+
+        /* if not, move to the next run */
+        g_end = g_end == end ? g_end + g->runs[++gi].length : g_end;
+        p_end = p_end == end ? p_end + p->runs[++pi].length : p_end;
+    }
 }

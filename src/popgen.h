@@ -23,6 +23,7 @@ typedef struct
 
 extern genomic_region *genomic_region_parse(const char *str);
 extern char *genomic_region_to_str(const genomic_region *r);
+extern bool genomic_region_includes(const genomic_region *r1, const genomic_region *r2);
 
 /******************************************************************************
  * genotype
