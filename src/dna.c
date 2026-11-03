@@ -60,6 +60,35 @@ dna_make(genomic_region gr, const char *dna_str)
     return r;
 }
 
+/******************************************************************************
+ * Parsing
+ ******************************************************************************/
+
+static dna *
+dna_parse(const char *dna_str)
+{
+    int32           chrom, start, end;
+    int             n = 0;
+    const char     *seq;
+    genomic_region *gr;
+    dna            *result;
+
+    if (sscanf(dna_str, "%d:%d-%d%n", &chrom, &start, &end, &n) != 3)
+        ereport(ERROR,
+                (errcode(ERRCODE_INVALID_TEXT_REPRESENTATION),
+                 errmsg("invalid input syntax for type dna: \"%s\"", dna_str)));
+
+    seq = dna_str + n;
+    while (*seq == ' ')
+        seq++;
+
+    gr = genomic_region_make(chrom, start, end);
+    result = dna_make(*gr, seq);
+    pfree(gr);
+
+    return result;
+}
+
 
 /******************************************************************************
  * Input/Output
@@ -234,6 +263,7 @@ dna_substr(PG_FUNCTION_ARGS)
     char            *result;
     int             offset;
     int             len;
+    dna             *result_dna;
 
     if (d->region.chrom_number != gr->chrom_number ||
         gr->start_position < d->region.start_position ||
@@ -249,7 +279,9 @@ dna_substr(PG_FUNCTION_ARGS)
 
     result = psprintf("%d:%d-%d %s", d->region.chrom_number, gr->start_position, gr->end_position, result_str);
 
-    PG_RETURN_TEXT_P(cstring_to_text(result));
+    result_dna = dna_parse(result);
+
+    PG_RETURN_DNA_P(result_dna);
     
 }
 
