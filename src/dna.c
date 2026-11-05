@@ -11,29 +11,19 @@ extern genomic_region *genomic_region_parse(const char *str);
 extern genomic_region *genomic_region_make(int32 chrom, int32 start, int32 end);
 
 #endif
+
+#include <string.h>
+#include <stdbool.h>
 //////////////////////////////
 
 
-// static dna *
-// dna_make(genomic_region gr, const char *dna_str)
-// {
-//     size_t len = strlen(dna_str);
-//     size_t expected = (size_t) gr.end_position - gr.start_position + 1;
+static bool
+is_valid_chars(const char *s)
+{
+    return s[strspn(s, "0123456789ACGTN:-")] == '\0';   // strspn(s, accept) retourne la longueur du préfixe de s composé uniquement de caractères de 
+                                                        // accept. Si cette longueur égale strlen(s), toute la chaîne est valide.
+}
 
-//     if (len != expected)
-//         ereport(ERROR,
-//                 (errcode(ERRCODE_INVALID_PARAMETER_VALUE),
-//                  errmsg("sequence length (%zu) does not match region length (%zu)",
-//                         len, expected)));
-
-//     size_t size = offsetof(dna, seq) + len + 1;
-//     dna *r = (dna *) palloc0(size);
-
-//     SET_VARSIZE(r, size);
-//     r->region = gr;
-//     memcpy(r->seq, dna_str, len + 1);
-//     return r;
-// }
 
 static dna *
 dna_make(genomic_region gr, const char *dna_str)
@@ -51,6 +41,13 @@ dna_make(genomic_region gr, const char *dna_str)
                 (errcode(ERRCODE_INVALID_PARAMETER_VALUE),                  
                 errmsg("sequence length (%zu) does not match region length (%zu)",
                 len, expected)));
+    else
+    {
+        if (!is_valid_chars(dna_str))
+            ereport(ERROR,
+                    (errcode(ERRCODE_INVALID_TEXT_REPRESENTATION),
+                    errmsg("invalid input syntax for type dna: \"%s\"", dna_str)));
+    }
 
     size = offsetof(dna, seq) + len + 1;
     r = (dna *) palloc0(size);
@@ -94,30 +91,6 @@ dna_parse(const char *dna_str)
  * Input/Output
  ******************************************************************************/
 
-// PG_FUNCTION_INFO_V1(dna_in);
-// Datum
-// dna_in(PG_FUNCTION_ARGS)
-// {
-//     char *str = PG_GETARG_CSTRING(0);
-//     const char *space = strchr(str, ' ');
-
-//     if (space == NULL)
-//         ereport(ERROR,
-//                 (errcode(ERRCODE_INVALID_TEXT_REPRESENTATION),
-//                  errmsg("invalid input syntax for type dna: \"%s\"", str)));
-
-//     char *region_str = pnstrdup(str, space - str);
-//     genomic_region *gr = genomic_region_parse(region_str);
-
-//     while (*space == ' ')
-//         space++;
-
-//     dna *r = dna_make(*gr, space);   // dna_make prend une structure par valeur
-//     pfree(region_str);
-//     pfree(gr);
-//     PG_RETURN_POINTER(r);
-// }
-
 PG_FUNCTION_INFO_V1(dna_in);
 Datum
 dna_in(PG_FUNCTION_ARGS)
@@ -146,22 +119,6 @@ dna_in(PG_FUNCTION_ARGS)
     PG_RETURN_POINTER(r);
 }
 
-// PG_FUNCTION_INFO_V1(dna_constructor);
-// Datum
-// dna_constructor(PG_FUNCTION_ARGS)
-// {
-//     char *region_str = text_to_cstring(PG_GETARG_TEXT_PP(0));
-//     char *seq_str    = text_to_cstring(PG_GETARG_TEXT_PP(1));
-//     genomic_region gr;
-//     int n;
-
-//     if (!parse_region(region_str, &gr, &n) || region_str[n] != '\0')
-//         ereport(ERROR,
-//                 (errcode(ERRCODE_INVALID_TEXT_REPRESENTATION),
-//                  errmsg("invalid region: \"%s\"", region_str)));
-
-//     PG_RETURN_POINTER(dna_make(gr, seq_str));
-// }
 
 PG_FUNCTION_INFO_V1(dna_constructor);
 Datum
@@ -285,55 +242,3 @@ dna_substr(PG_FUNCTION_ARGS)
     
 }
 
-
-// PG_FUNCTION_INFO_V1(substr);
-// Datum
-// substr(PG_FUNCTION_ARGS)
-// {
-//     // Complex *c = PG_GETARG_COMPLEX_P(0);
-
-//     char *dna_str = PG_GETARG_CSTRING(0);
-//     char *gr_str = PG_GETARG_CSTRING(1);
-//     genomic_region *gr;
-
-//     // gr = genomic_region_parse(gr_str)
-
-//     int chrom_dna, start_dna, end_dna;
-//     int chrom, start, end;
-//     int n = 0
-//     char str_
-
-//     bool error = true
-
-//     char *substr_ = NULL
-
-//     if (sscanf(dna_str, "%d:%d-%d %d", &chrom_dna, &start_dna, &end_dna, &n) == 4)
-//     {
-//         if (sscanf(gr_str, "%d:%d-%d", &chrom, &start, &end) == 3)
-//         {
-//             str_ = dna_str + n;
-//             while (*str_ == ' ')
-//                 str_++;
-
-//             if (chrom_dna == chrom && start_dna <= start && end_dna >= end)
-//             {
-//                 error = false;
-
-//                 *substr_ = pnstrdup(str_, end - start + 1);
-//             }
-//         }
-//     }
-
-//     if (error)
-//     {
-//         ereport(ERROR,
-//                 (errcode(ERRCODE_INVALID_TEXT_REPRESENTATION),
-//                  errmsg("invalid input syntax for type dna or genomic_region")));   
-//     }
-
-
-
-//     PG_FREE_IF_COPY(d, 0);
-
-//     PG_RETURN_TEXT_P(cstring_to_text(substr_));
-// }
