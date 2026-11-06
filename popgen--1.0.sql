@@ -19,6 +19,23 @@ CREATE FUNCTION genomic_region_out(genomic_region)
     AS 'MODULE_PATHNAME'
     LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+ /***************************** dna ********************************/
+
+CREATE FUNCTION dna_in(cstring)
+RETURNS dna
+AS 'MODULE_PATHNAME', 'dna_in'
+LANGUAGE C IMMUTABLE STRICT;
+
+CREATE FUNCTION dna(text, text)
+RETURNS dna
+AS 'MODULE_PATHNAME', 'dna_constructor'
+LANGUAGE C IMMUTABLE STRICT;
+
+CREATE FUNCTION dna_out(dna)
+RETURNS cstring
+AS 'MODULE_PATHNAME', 'dna_out'
+LANGUAGE C IMMUTABLE STRICT;
+
  /***************************** genotype ********************************/
 
 CREATE FUNCTION genotype_in(cstring)
@@ -42,6 +59,14 @@ CREATE FUNCTION genotype_out(genotype)
     input          = genomic_region_in,
     output         = genomic_region_out,
     alignment      = int4
+);
+
+CREATE TYPE dna (
+    INTERNALLENGTH = VARIABLE,
+    INPUT          = dna_in,
+    OUTPUT         = dna_out,
+    ALIGNMENT      = int4,
+    STORAGE        = extended
 );
 
 CREATE TYPE genotype (
@@ -74,6 +99,32 @@ CREATE FUNCTION "end"(genomic_region)
     RETURNS integer
     AS 'MODULE_PATHNAME', 'end'
     LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+ /***************************** dna *******************************************/
+
+CREATE FUNCTION region(dna)
+    RETURNS genomic_region
+    AS 'MODULE_PATHNAME', 'region'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION region(text)
+RETURNS genomic_region
+AS $$ SELECT region($1::dna) $$
+LANGUAGE SQL IMMUTABLE STRICT;
+
+CREATE FUNCTION length(dna)
+    RETURNS integer
+    AS 'MODULE_PATHNAME', 'length'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION dna_length(dna) RETURNS int4
+AS 'MODULE_PATHNAME', 'dna_length'
+LANGUAGE C IMMUTABLE STRICT;
+
+CREATE FUNCTION substr(dna, genomic_region)
+RETURNS dna
+AS 'MODULE_PATHNAME', 'dna_substr'
+LANGUAGE C IMMUTABLE STRICT;
 
  /***************************** genotype *************************************/
 
