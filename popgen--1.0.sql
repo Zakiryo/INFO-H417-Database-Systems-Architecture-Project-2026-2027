@@ -130,27 +130,27 @@ LANGUAGE C IMMUTABLE STRICT;
 
 CREATE FUNCTION region(genotype)
     RETURNS genomic_region
-    AS 'MODULE_PATHNAME', 'region'
+    AS 'MODULE_PATHNAME', 'genotype_region'
     LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION length(genotype)
     RETURNS integer
-    AS 'MODULE_PATHNAME', 'length'
+    AS 'MODULE_PATHNAME', 'genotype_length'
     LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION get(genotype, integer)
     RETURNS smallint
-    AS 'MODULE_PATHNAME', 'get'
+    AS 'MODULE_PATHNAME', 'genotype_get'
     LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION substr(genotype, genomic_region)
     RETURNS genotype
-    AS 'MODULE_PATHNAME', 'substr'
+    AS 'MODULE_PATHNAME', 'genotype_substr'
     LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION counts_internal(g genotype, OUT n0 integer, OUT n1 integer, OUT n2 integer, OUT nmissing integer)
     RETURNS record
-    AS 'MODULE_PATHNAME', 'counts'
+    AS 'MODULE_PATHNAME', 'genotype_counts'
     LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION counts(genotype)

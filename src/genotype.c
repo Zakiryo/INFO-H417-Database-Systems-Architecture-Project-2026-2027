@@ -104,8 +104,8 @@ Datum genotype_out(PG_FUNCTION_ARGS)
  * Functions
  ******************************************************************************/
 
-PG_FUNCTION_INFO_V1(region);
-Datum region(PG_FUNCTION_ARGS)
+PG_FUNCTION_INFO_V1(genotype_region);
+Datum genotype_region(PG_FUNCTION_ARGS)
 {
     genotype *g = PG_GETARG_GENOTYPE_P(0);
     genomic_region *result = palloc(sizeof(genomic_region));
@@ -113,15 +113,15 @@ Datum region(PG_FUNCTION_ARGS)
     PG_RETURN_GENOMIC_REGION_P(result);
 }
 
-PG_FUNCTION_INFO_V1(length);
-Datum length(PG_FUNCTION_ARGS)
+PG_FUNCTION_INFO_V1(genotype_length);
+Datum genotype_length(PG_FUNCTION_ARGS)
 {
     genotype *g = PG_GETARG_GENOTYPE_P(0);
     PG_RETURN_INT32(g->region.end_position - g->region.start_position + 1);
 }
 
-PG_FUNCTION_INFO_V1(get);
-Datum get(PG_FUNCTION_ARGS)
+PG_FUNCTION_INFO_V1(genotype_get);
+Datum genotype_get(PG_FUNCTION_ARGS)
 {
     genotype *g = PG_GETARG_GENOTYPE_P(0);
     int32 pos = PG_GETARG_INT32(1);
@@ -147,8 +147,8 @@ Datum get(PG_FUNCTION_ARGS)
     PG_RETURN_NULL(); /* never reached, to avoid compilation warning */
 }
 
-PG_FUNCTION_INFO_V1(substr);
-Datum substr(PG_FUNCTION_ARGS)
+PG_FUNCTION_INFO_V1(genotype_substr);
+Datum genotype_substr(PG_FUNCTION_ARGS)
 {
     genotype *g = PG_GETARG_GENOTYPE_P(0);
     genomic_region *r = PG_GETARG_GENOMIC_REGION_P(1);
@@ -180,8 +180,8 @@ Datum substr(PG_FUNCTION_ARGS)
     PG_RETURN_GENOTYPE_P(genotype_make(r, runs, nruns));
 }
 
-PG_FUNCTION_INFO_V1(counts);
-Datum counts(PG_FUNCTION_ARGS)
+PG_FUNCTION_INFO_V1(genotype_counts);
+Datum genotype_counts(PG_FUNCTION_ARGS)
 {
     genotype *g = PG_GETARG_GENOTYPE_P(0);
     int32 n[4] = {0};
