@@ -36,6 +36,10 @@ RETURNS cstring
 AS 'MODULE_PATHNAME', 'dna_out'
 LANGUAGE C IMMUTABLE STRICT;
 
+CREATE FUNCTION dna(genomic_region, text) RETURNS dna
+AS 'MODULE_PATHNAME', 'dna_constructor_region'
+LANGUAGE C IMMUTABLE STRICT;
+
  /***************************** genotype ********************************/
 
 CREATE FUNCTION genotype_in(cstring)
@@ -111,15 +115,21 @@ CREATE FUNCTION region(text)
 RETURNS genomic_region
 AS $$ SELECT region($1::dna) $$
 LANGUAGE SQL IMMUTABLE STRICT;
-
+/*
 CREATE FUNCTION length(dna)
     RETURNS integer
     AS 'MODULE_PATHNAME', 'length'
     LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-
-CREATE FUNCTION dna_length(dna) RETURNS int4
-AS 'MODULE_PATHNAME', 'dna_length'
+*/
+CREATE FUNCTION length(dna)
+RETURNS integer
+AS 'MODULE_PATHNAME', 'length'
 LANGUAGE C IMMUTABLE STRICT;
+
+CREATE FUNCTION dna_length(text)
+RETURNS integer
+AS $$ SELECT "length"($1::dna) $$
+LANGUAGE SQL IMMUTABLE STRICT;
 
 CREATE FUNCTION substr(dna, genomic_region)
 RETURNS dna

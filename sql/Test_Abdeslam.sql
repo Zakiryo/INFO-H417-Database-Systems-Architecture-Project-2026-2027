@@ -5,8 +5,9 @@ SELECT *
 FROM rental
 
 
+DROP EXTENSION popgen;
 CREATE EXTENSION popgen;
--- DROP EXTENSION popgen;
+
 
 /* Test chrom - start - end */
 
@@ -27,6 +28,9 @@ SELECT '2:1001-1007 GATTACA'::dna;
 SELECT dna('2:1-7', 'GATTACA');
 -- 2:1-7 GATTACA
 
+SELECT dna('2:1-7'::genomic_region, 'GATTACA');
+-- 2:1-7 GATTACA
+
 SELECT dna('2:1-7', 'GAT');
 -- ERROR:  sequence length (3) does not match region length (7)
 
@@ -39,7 +43,12 @@ SELECT region('2:1-3 GAT'::dna);
 SELECT region('2:1-3 GAT');
 
 SELECT length('2:1-3 GAT'::dna);
+SELECT length('2:1-4 GAT='::dna);
+-- ERROR:  dna_make -> invalid input syntax for type dna: "GAT="
 SELECT dna_length('2:1-3 GAT');
+-- SELECT length('2:1-3 GAT'); -> ne fonctionne pas
+
+SELECT substr('2:1001-1007 GATTACA'::dna, '2:1002-1004')
 
 
 
