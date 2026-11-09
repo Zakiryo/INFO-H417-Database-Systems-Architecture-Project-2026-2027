@@ -6,7 +6,6 @@ OBJS = \
 	src/dna.o \
 	src/genomic_region.o \
 	src/genotype.o \
-	src/genotype_build.o \
 	src/agg_distance.o \
 	src/agg_reference.o \
 	src/gin_genotype.o

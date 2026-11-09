@@ -158,6 +158,11 @@ CREATE FUNCTION counts(genotype)
     AS 'SELECT * FROM counts_internal($1)'
     LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE;
 
+CREATE FUNCTION genotype(c1 dna, c2 dna, ref dna)
+    RETURNS genotype
+    AS 'MODULE_PATHNAME', 'genotype_build'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
 /******************************************************************************
  *
  * Operators

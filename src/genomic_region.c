@@ -134,12 +134,19 @@ Datum genomic_region_contained(PG_FUNCTION_ARGS)
     PG_RETURN_BOOL(genomic_region_includes(r2, r1));
 }
 
+/* C dedicated function allowed to be called somewhere in the project */
+bool genomic_region_equal(const genomic_region *r1, const genomic_region *r2)
+{
+    return r1->chrom_number == r2->chrom_number &&
+           r1->start_position == r2->start_position &&
+           r1->end_position == r2->end_position;
+}
+
+/* SQL implementation of the genomic_region_equal function */
 PG_FUNCTION_INFO_V1(genomic_region_eq);
 Datum genomic_region_eq(PG_FUNCTION_ARGS)
 {
     genomic_region *r1 = PG_GETARG_GENOMIC_REGION_P(0);
     genomic_region *r2 = PG_GETARG_GENOMIC_REGION_P(1);
-    PG_RETURN_BOOL(r1->chrom_number == r2->chrom_number &&
-                   r1->start_position == r2->start_position &&
-                   r1->end_position == r2->end_position);
+    PG_RETURN_BOOL(genomic_region_equal(r1, r2));
 }

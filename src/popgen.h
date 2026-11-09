@@ -22,9 +22,11 @@ typedef struct
 #define PG_GETARG_GENOMIC_REGION_P(n) DatumGetGenomicRegionP(PG_GETARG_DATUM(n))
 #define PG_RETURN_GENOMIC_REGION_P(x) return GenomicRegionPGetDatum(x)
 
+/* extern functions allowed to be called somewhere in the code */
 extern genomic_region *genomic_region_parse(const char *str);
 extern char *genomic_region_to_str(const genomic_region *r);
 extern bool genomic_region_includes(const genomic_region *r1, const genomic_region *r2);
+extern bool genomic_region_equal(const genomic_region *r1, const genomic_region *r2);
 extern genomic_region *genomic_region_make(int32 chrom, int32 start, int32 end);
 
 /******************************************************************************

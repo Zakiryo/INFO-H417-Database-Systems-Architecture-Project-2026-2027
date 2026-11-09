@@ -187,7 +187,7 @@ Datum genotype_counts(PG_FUNCTION_ARGS)
     int32 n[4] = {0};
     Datum values[4];
     bool nulls[4] = {false}; /* declare that any column is null */
-    TupleDesc tupdesc; /* will contain the return row's schema */
+    TupleDesc tupdesc;       /* will contain the return row's schema */
     int32 i;
 
     for (i = 0; i < g->nruns; i++)
@@ -200,6 +200,48 @@ Datum genotype_counts(PG_FUNCTION_ARGS)
         values[i] = Int32GetDatum(n[i]); /* convert int32 to Datum */
 
     PG_RETURN_DATUM(HeapTupleGetDatum(heap_form_tuple(tupdesc, values, nulls)));
+}
+
+PG_FUNCTION_INFO_V1(genotype_build);
+Datum genotype_build(PG_FUNCTION_ARGS)
+{
+    dna *c1 = PG_GETARG_DNA_P(0);
+    dna *c2 = PG_GETARG_DNA_P(1);
+    dna *ref = PG_GETARG_DNA_P(2);
+    genotype_run *runs;
+    int32 length;
+    int32 nruns = 0;
+    int32 i;
+
+    if (!genomic_region_equal(&c1->region, &ref->region) ||
+        !genomic_region_equal(&c2->region, &ref->region))
+        ereport(ERROR, (errcode(ERRCODE_INVALID_PARAMETER_VALUE),
+                        errmsg("the two copies and the reference must cover the same region")));
+
+    length = ref->region.end_position - ref->region.start_position + 1;
+    runs = palloc(length * sizeof(genotype_run));
+    for (i = 0; i < length; i++)
+    {
+        int32 value;
+
+        /* "?" if one of the copies could not be read, else the number of copies different from the reference */
+        if (c1->seq[i] == 'N' || c2->seq[i] == 'N')
+            value = 3;
+        else
+            value = (c1->seq[i] != ref->seq[i]) + (c2->seq[i] != ref->seq[i]);
+
+        /* check if we need to create a new run or increment the actual on */
+        if (nruns > 0 && runs[nruns - 1].value == value)
+            runs[nruns - 1].length++;
+        else
+        {
+            runs[nruns].value = value;
+            runs[nruns].length = 1;
+            nruns++;
+        }
+    }
+
+    PG_RETURN_GENOTYPE_P(genotype_make(&ref->region, runs, nruns));
 }
 
 /******************************************************************************
@@ -234,7 +276,7 @@ Datum genotype_contains(PG_FUNCTION_ARGS)
         if (p->runs[pi].value != 3 && p->runs[pi].value != g->runs[gi].value)
             PG_RETURN_BOOL(false);
 
-        end = Min(g_end, p_end); /* search first of the two ends */
+        end = Min(g_end, p_end);           /* search first of the two ends */
         if (end == p->region.end_position) /* check if the whole region of p has been compared */
             PG_RETURN_BOOL(true);
 
