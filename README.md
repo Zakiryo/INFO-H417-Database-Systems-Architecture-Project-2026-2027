@@ -32,9 +32,25 @@ Le dépôt est monté dans `/extension`.
 Dans le terminal du conteneur (en root) :
 
 ```sh
-cd /extension
 make
 make install
+```
+
+### 4. Créer la base de données et charger les données du cours
+
+Créer la base et charger les tables brutes `species`, `individual` et `raw_seq` :
+
+```sh
+cd /extension/sql/genomics-dataset
+su postgres
+createdb popgen
+psql -d popgen -f schema.sql -f load.sql
+```
+
+Créer les tables vides `individual_seq`, `reference_seq` et `individual_genotype` :
+
+```sh
+psql -d popgen -c "CREATE EXTENSION IF NOT EXISTS popgen" -f tables.sql
 ```
 
 ### 3. Charger l'extension

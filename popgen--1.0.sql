@@ -236,3 +236,46 @@ CREATE OPERATOR @> (
     RIGHTARG  = genotype,
     PROCEDURE = genotype_contains
 );
+
+/******************************************************************************
+ *
+ * Aggregates
+ *
+ ******************************************************************************/
+
+/***************************** genetic_distance ********************************/
+
+CREATE FUNCTION distance_transition(internal, genotype, genotype)
+    RETURNS internal
+    AS 'MODULE_PATHNAME'
+    LANGUAGE C IMMUTABLE PARALLEL SAFE;
+
+CREATE FUNCTION distance_combine(internal, internal)
+    RETURNS internal
+    AS 'MODULE_PATHNAME'
+    LANGUAGE C IMMUTABLE PARALLEL SAFE;
+
+CREATE FUNCTION distance_serialize(internal)
+    RETURNS bytea
+    AS 'MODULE_PATHNAME'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION distance_deserialize(bytea, internal)
+    RETURNS internal
+    AS 'MODULE_PATHNAME'
+    LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION distance_final(internal)
+    RETURNS float8
+    AS 'MODULE_PATHNAME'
+    LANGUAGE C IMMUTABLE PARALLEL SAFE;
+
+CREATE AGGREGATE genetic_distance(genotype, genotype) (
+    SFUNC        = distance_transition,
+    STYPE        = internal,
+    COMBINEFUNC  = distance_combine,
+    SERIALFUNC   = distance_serialize,
+    DESERIALFUNC = distance_deserialize,
+    FINALFUNC    = distance_final,
+    PARALLEL     = SAFE
+);
