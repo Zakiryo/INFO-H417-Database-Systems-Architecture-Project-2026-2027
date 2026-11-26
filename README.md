@@ -36,7 +36,7 @@ make
 make install
 ```
 
-### 4. Créer la base de données et charger les données du cours
+### 3. Créer la base de données et charger les données du cours
 
 Créer la base et charger les tables brutes `species`, `individual` et `raw_seq` :
 
@@ -53,11 +53,11 @@ Créer les tables vides `individual_seq`, `reference_seq` et `individual_genotyp
 psql -d popgen -c "CREATE EXTENSION IF NOT EXISTS popgen" -f tables.sql
 ```
 
-### 3. Charger l'extension
+### 4. Charger l'extension
 
 ```sh
 su postgres
-psql
+psql -d popgen
 ```
 
 ```sql
