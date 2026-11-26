@@ -237,7 +237,11 @@ CREATE OPERATOR @> (
     PROCEDURE = genotype_contains
 );
 
-/***************************** GIN index ********************************/
+/******************************************************************************
+ *
+ * GIN index
+ *
+ ******************************************************************************/
 
 /* Extract keys from an indexed genotype. */
 CREATE FUNCTION gin_extract_value_genotype(

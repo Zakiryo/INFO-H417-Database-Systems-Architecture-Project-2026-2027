@@ -3,7 +3,7 @@
 
 #include "postgres.h"
 #include "fmgr.h"
-#include "varatt.h" /* PG 16+ uniquement */
+#include "varatt.h" /* PG 16+ only */
 #include "utils/builtins.h"
 
 /******************************************************************************
@@ -35,7 +35,7 @@ extern genomic_region *genomic_region_make(int32 chrom, int32 start, int32 end);
 
 typedef struct
 {
-    int32 vl_len_; // vl_len_ est l’en-tête de longueur du format varlena : il contient la taille totale (en octets) de la valeur, en-tête compris. C’est ce qui permet à PostgreSQL de savoir où votre valeur commence et où elle se termine sans rien connaître de son contenu.
+    int32 vl_len_;
     genomic_region region;
     char seq[FLEXIBLE_ARRAY_MEMBER];
 } dna;
