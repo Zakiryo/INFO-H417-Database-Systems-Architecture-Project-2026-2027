@@ -237,6 +237,80 @@ CREATE OPERATOR @> (
     PROCEDURE = genotype_contains
 );
 
+/***************************** GIN index ********************************/
+
+/* Extract keys from an indexed genotype. */
+CREATE FUNCTION gin_extract_value_genotype(
+    genotype,
+    internal,
+    internal
+)
+RETURNS internal
+AS 'MODULE_PATHNAME', 'gin_extract_value_genotype'
+LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+/* Extract keys from the query pattern. */
+CREATE FUNCTION gin_extract_query_genotype(
+    genotype,
+    internal,
+    smallint,
+    internal,
+    internal,
+    internal,
+    internal
+)
+RETURNS internal
+AS 'MODULE_PATHNAME', 'gin_extract_query_genotype'
+LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+/* Check whether the indexed item can satisfy the query. */
+CREATE FUNCTION gin_consistent_genotype(
+    internal,
+    smallint,
+    genotype,
+    integer,
+    internal,
+    internal,
+    internal,
+    internal
+)
+RETURNS boolean
+AS 'MODULE_PATHNAME', 'gin_consistent_genotype'
+LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+/* GIN operator class for genotype. */
+CREATE OPERATOR CLASS genotype_gin_ops
+DEFAULT FOR TYPE genotype USING gin AS
+
+    OPERATOR 1 @> (genotype, genotype),
+
+    FUNCTION 1 pg_catalog.btint8cmp(bigint, bigint),
+    FUNCTION 2 gin_extract_value_genotype(
+        genotype,
+        internal,
+        internal
+    ),
+    FUNCTION 3 gin_extract_query_genotype(
+        genotype,
+        internal,
+        smallint,
+        internal,
+        internal,
+        internal,
+        internal
+    ),
+    FUNCTION 4 gin_consistent_genotype(
+        internal,
+        smallint,
+        genotype,
+        integer,
+        internal,
+        internal,
+        internal,
+        internal
+    ),
+    STORAGE bigint;
+
 /******************************************************************************
  *
  * Aggregates
