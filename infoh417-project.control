@@ -1,0 +1,5 @@
+# infoh417-project extension
+comment = 'infoh417-project extension project INFO-H417'
+default_version = '1.0'
+module_pathname = '$libdir/infoh417-project'
+relocatable = true

@@ -1,4 +1,4 @@
-#include "popgen.h"
+#include "infoh417-project.h"
 
 typedef struct
 {

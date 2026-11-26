@@ -3,7 +3,7 @@
 #include "fmgr.h"
 #include "utils/builtins.h"
 #include "utils/memutils.h"
-#include "popgen.h"
+#include "infoh417-project.h"
 
 /*
  * GIN key format (stored as bigint):

@@ -1,4 +1,4 @@
-#include "popgen.h"
+#include "infoh417-project.h"
 
 genomic_region *genomic_region_make(int32 chrom, int32 start, int32 end)
 {

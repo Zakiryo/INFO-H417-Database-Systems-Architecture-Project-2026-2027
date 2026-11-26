@@ -1,8 +1,8 @@
-EXTENSION = popgen
-MODULE_big = popgen
-DATA = popgen--1.0.sql popgen.control
+EXTENSION = infoh417-project
+MODULE_big = infoh417-project
+DATA = infoh417-project--1.0.sql infoh417-project.control
 OBJS = \
-	src/popgen.o \
+	src/infoh417-project.o \
 	src/dna.o \
 	src/genomic_region.o \
 	src/genotype.o \

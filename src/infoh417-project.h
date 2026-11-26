@@ -1,5 +1,5 @@
-#ifndef POPGEN_H
-#define POPGEN_H
+#ifndef INFOH417_PROJECT_H
+#define INFOH417_PROJECT_H
 
 #include "postgres.h"
 #include "fmgr.h"

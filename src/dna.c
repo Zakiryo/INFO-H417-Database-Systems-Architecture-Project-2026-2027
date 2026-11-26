@@ -1,4 +1,4 @@
-#include "popgen.h"
+#include "infoh417-project.h"
 
 static bool
 is_valid_chars(const char *dna_str)

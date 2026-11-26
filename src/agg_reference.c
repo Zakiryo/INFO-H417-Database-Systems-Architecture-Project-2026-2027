@@ -1,4 +1,4 @@
-#include "popgen.h"
+#include "infoh417-project.h"
 #include "utils/memutils.h"
 
 //Creation of struct for the step

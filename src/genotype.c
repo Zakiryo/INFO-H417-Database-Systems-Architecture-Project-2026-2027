@@ -1,4 +1,4 @@
-#include "popgen.h"
+#include "infoh417-project.h"
 #include "funcapi.h"
 
 static genotype *genotype_make(const genomic_region *region, const genotype_run *runs, int32 nruns)

@@ -5,8 +5,8 @@ SELECT *
 FROM rental
 
 
-DROP EXTENSION popgen;
-CREATE EXTENSION popgen;
+DROP EXTENSION "infoh417-project";
+CREATE EXTENSION "infoh417-project";
 
 
 /* Test chrom - start - end */

@@ -1,79 +1,100 @@
-# popgen
+# infoh417-project
 
-Extension PostgreSQL pour le projet INFO-H417.
+PostgreSQL extension for the INFO-H417 (Database System Architecture) project.
 
-## Setup avec l'image Docker du cours
+## Project structure
 
-Prérequis : l'image `info-h417-course-image:latest` est construite ou chargée (étape 1 du tutoriel du cours sur l'UV).
+| Path | Content |
+|---|---|
+| `src/` | C sources of the extension |
+| `infoh417-project--1.0.sql` | SQL script of the extension |
+| `infoh417-project.control`, `Makefile` | Extension control file and build file |
+| `sql/queries.sql` | Project queries |
+| `sql/tests/` | SQL tests |
+| `sql/build_tables/` | Requests that fill `individual_seq`, `reference_seq` and `individual_genotype` |
+| `sql/genomics-dataset/` | Course dataset |
 
-### 1. Lancer le conteneur
+## Running the project with the course Docker image
 
-Cloner le dépôt et se positionner à la racine :
+Prerequisite: the `info-h417-course-image:latest` image has been built or loaded.
+
+### 1. Start the container
+
+From the root of the project:
 
 ```sh
-git clone https://github.com/Zakiryo/INFO-H417-Database-Systems-Architecture-Project-2026-2027.git popgen
-cd /popgen
-```
-
-Depuis la racine du dépôt :
-
-```sh
-# PowerShell
+# Windows
 docker run -it -v "${PWD}:/extension" -v pgdata:/var/lib/postgresql/data -p 5432:5432 info-h417-course-image:latest
 
-# bash / zsh
+# Linux
 docker run -it -v "$(pwd):/extension" -v pgdata:/var/lib/postgresql/data -p 5432:5432 info-h417-course-image:latest
 ```
 
-Le dépôt est monté dans `/extension`.
+The project is mounted in `/extension`.
 
-### 2. Compiler et installer l'extension
+### 2. Build and install the extension
 
-Dans le terminal du conteneur (en root) :
+In the container terminal as root:
 
 ```sh
 make
 make install
 ```
 
-### 3. Créer la base de données et charger les données du cours
-
-Créer la base et charger les tables brutes `species`, `individual` et `raw_seq` :
+### 3. Create the database and load the raw data
 
 ```sh
 cd /extension/sql/genomics-dataset
 su postgres
-createdb popgen
-psql -d popgen -f schema.sql -f load.sql
+createdb infoh417-project
+psql -d infoh417-project -f schema.sql -f load.sql
 ```
 
-Créer les tables vides `individual_seq`, `reference_seq` et `individual_genotype` :
+This creates and fills the `species`, `individual` and `raw_seq` tables.
+
+### 4. Load the extension and create the tables
 
 ```sh
-psql -d popgen -c "CREATE EXTENSION IF NOT EXISTS popgen" -f tables.sql
+psql -d infoh417-project -c 'CREATE EXTENSION "infoh417-project"' -f tables.sql
 ```
 
-### 4. Charger l'extension
+This creates the extension and the empty `individual_seq`, `reference_seq` and `individual_genotype` tables.
+
+### 5. Fill the tables
+
+The three scripts must be run in this order:
 
 ```sh
-su postgres
-psql -d popgen
+psql -d infoh417-project -f ../build_tables/build_individual_seq.sql
+psql -d infoh417-project -f ../build_tables/build_reference_seq.sql
+psql -d infoh417-project -f ../build_tables/build_individual_genotype.sql
 ```
 
-```sql
-CREATE EXTENSION popgen;
-```
+Expected result:
 
-### Après une modification du code
+| individual_seq | reference_seq | individual_genotype |
+|---|---|---|
+| 3240 | 9 | 1620 |
+
+### 6. Connect to the database
 
 ```sh
-# en root, dans /extension
+psql -d infoh417-project
+```
+
+## Rebuilding after a code change
+
+As root:
+
+```sh
 make clean && make && make install
 ```
 
-Recréer l'extension :
+Then recreate the database so that the new version of the extension is loaded.
 
-```sql
-DROP EXTENSION popgen;
-CREATE EXTENSION popgen;
+```sh
+su postgres
+dropdb infoh417-project
 ```
+
+Then run steps 3 to 5 again.
