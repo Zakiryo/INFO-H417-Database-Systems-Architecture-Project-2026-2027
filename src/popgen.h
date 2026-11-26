@@ -43,7 +43,9 @@ typedef struct
 #define DatumGetDnaP(X) ((dna *)PG_DETOAST_DATUM(X))
 #define DnaPGetDatum(X) PointerGetDatum(X)
 #define PG_GETARG_DNA_P(n) DatumGetDnaP(PG_GETARG_DATUM(n))
-#define PG_RETURN_DNA_P(x) PG_RETURN_POINTER(x)
+#define PG_RETURN_DNA_P(x) return DnaPGetDatum(x)
+
+extern dna *dna_make(genomic_region gr, const char *dna_str);
 
 /******************************************************************************
  * genotype
