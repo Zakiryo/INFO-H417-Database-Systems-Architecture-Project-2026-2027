@@ -6,8 +6,7 @@ is_valid_chars(const char *dna_str)
     return dna_str[strspn(dna_str, "ACGTNacgtn")] == '\0'; // strspn counts the leading characters that are all in the accepted set
 }
 
-static dna *
-dna_make(genomic_region gr, const char *dna_str)
+dna * dna_make(genomic_region gr, const char *dna_str)
 {
     size_t len;
     size_t expected;
