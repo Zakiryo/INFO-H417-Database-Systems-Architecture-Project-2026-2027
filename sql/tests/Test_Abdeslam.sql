@@ -1,8 +1,6 @@
 /* Test 1 */
 
 /* Test access db */
-SELECT *
-FROM rental
 
 
 DROP EXTENSION "infoh417-project";
@@ -43,6 +41,11 @@ SELECT region('2:1-3 GAT'::dna);
 SELECT region('2:1-3 GAT');
 
 SELECT length('2:1-3 GAT'::dna);
+SELECT length(dna('2:1-3','GAT'));
+SELECT length('2:1-4 GAT'::dna);
+-- ERROR:  sequence length (3) does not match region length (4)
+SELECT length('2:1-3 GATA'::dna);
+-- ERROR:  sequence length (4) does not match region length (3)
 SELECT length('2:1-4 GAT='::dna);
 -- ERROR:  dna_make -> invalid input syntax for type dna: "GAT="
 SELECT dna_length('2:1-3 GAT');
@@ -71,7 +74,146 @@ CREATE TABLE raw_seq (
   letters text NOT NULL
 );
 
-/* Chargement des tables KO -> ne marche pas car les types dna et genotype n'existent pas */
+
+SELECT *
+FROM species
+
+SELECT *
+FROM individual
+
+SELECT *
+FROM individual
+WHERE species = 2
+
+SELECT count(*)
+FROM individual
+
+SELECT *
+FROM individual
+
+SELECT *
+FROM raw_seq
+
+SELECT length(dna('2:1-3','GAT'));
+
+
+
+----------------------
+SELECT COUNT(*)/6 AS nb_elem
+FROM raw_seq
+
+(SELECT COUNT(*)
+FROM raw_seq rs
+WHERE rs.ind_id =119 and chrom = 1
+GROUP BY letters)
+
+(SELECT rs.ind_id, rs.ind_id, rs.letters
+FROM raw_seq rs
+WHERE rs.copy = 1)
+EXCEPT
+(SELECT rs.ind_id, rs.ind_id, rs.letters
+FROM raw_seq rs
+WHERE rs.copy = 2)
+
+SELECT a.ind_id, a.letters
+FROM (SELECT ind_id, chrom, letters FROM raw_seq WHERE copy = 1) AS a
+JOIN (SELECT ind_id, chrom, letters FROM raw_seq WHERE copy = 2) AS b
+  ON a.ind_id = b.ind_id AND a.chrom = b.chrom AND a.letters = b.letters;
+
+SELECT *
+FROM 
+	(SELECT r1.ind_id,
+	       r1.chrom,
+	       (r1.letters = r2.letters) AS identiques
+	FROM raw_seq r1
+	JOIN raw_seq r2
+	  ON r2.ind_id = r1.ind_id
+	 AND r2.chrom  = r1.chrom
+	 AND r2.copy   = 2
+	WHERE r1.copy = 1
+	ORDER BY r1.ind_id, r1.chrom)
+WHERE identiques = true
+
+---------------------- SOLUTION
+
+SELECT *
+FROM raw_seq
+
+SELECT i.id, s.name, s.chromosomes
+FROM species s, individual i
+WHERE s.id = i.species
+
+SELECT chrom(region::genomic_region), region::genomic_region
+FROM string_to_table(trim(both '{}' from '{1:1-40000,2:1-30000,3:1-20000}'), ',') AS region;
+
+SELECT s.id, s.name,
+       chrom(r::genomic_region)  AS chrom,
+       r::genomic_region         AS region
+FROM species s,
+     unnest(s.chromosomes) AS r;
+
+------------- BEST response simplement en table
+SELECT rq.ind_id, rq.copy, rq.chrom::smallint AS chrom, s.name, r::genomic_region AS region, dna(r::genomic_region, rq.letters)
+FROM raw_seq rq
+JOIN individual i ON i.id = rq.ind_id
+JOIN species s    ON s.id = i.species
+CROSS JOIN LATERAL unnest(s.chromosomes) AS r
+WHERE chrom(r::genomic_region) = rq.chrom::smallint
+  AND ("end"(r::genomic_region) - start(r::genomic_region) + 1) = length(rq.letters)
+ORDER BY rq.ind_id, rq.chrom, rq.copy;
+--------------------------------- VERSION FINALE
+INSERT INTO individual_seq (ind_id, copy, seq)
+SELECT rq.ind_id, rq.copy::smallint, dna(reg::genomic_region, rq.letters)
+FROM raw_seq rq
+JOIN individual i ON i.id = rq.ind_id
+JOIN species s    ON s.id = i.species
+CROSS JOIN LATERAL unnest(s.chromosomes) AS reg
+WHERE chrom(reg::genomic_region) = rq.chrom::smallint
+  AND ("end"(reg::genomic_region) - start(reg::genomic_region) + 1) = length(rq.letters)
+ORDER BY rq.ind_id, rq.chrom, rq.copy;
+--------------------------------------------------------------------------------------
+DROP TABLE individual_seq
+
+SELECT *
+FROM individual_seq
+
+----------------old version
+SELECT sol_all.ind_id, sol_all.chrom, sol_all.copy, sol_all.name, reg.region, ("end"(reg.region)-start(reg.region)+1) = length(sol_all.letters) AS valid, sol_all.letters-- dna(reg.region, sol_all.letters)
+FROM
+(
+	SELECT chrom(region::genomic_region), region::genomic_region
+	FROM string_to_table(trim(both '{}' from '{1:1-40000,2:1-30000,3:1-20000}'), ',') AS region
+) AS reg
+JOIN
+(
+	SELECT rq.ind_id, rq.copy, rq.chrom::smallint, s_i.name, s_i.chromosomes, rq.letters--, length('2:1-4 GAT'::dna)
+	FROM 
+		(
+		SELECT *
+		FROM raw_seq
+		) AS rq
+	JOIN
+		(
+		SELECT i.id, s.name, s.chromosomes
+		FROM species s, individual i
+		WHERE s.id = i.species
+		) AS s_i
+	ON rq.ind_id = s_i.id
+) AS sol_all
+ON sol_all.chrom = reg.chrom
+ORDER BY sol_all.ind_id, sol_all.chrom, sol_all.copy
+
+
+SELECT rq.chrom::smallint, count(*)
+FROM raw_seq rq
+GROUP BY rq.chrom
+ORDER BY rq.chrom;
+
+
+----------------------
+
+
+/* Création des tables OK*/
 
 CREATE TABLE individual_seq (
   ind_id int NOT NULL REFERENCES individual,
@@ -89,7 +231,14 @@ CREATE TABLE individual_genotype (
   gt     genotype NOT NULL
 );
 
+SELECT *
+FROM individual_seq
 
+SELECT *
+FROM reference_seq
+
+SELECT *
+FROM individual_genotype
 
 
 
