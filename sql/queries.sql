@@ -357,3 +357,238 @@ So, it's worth sharing by doing parallelisme.
 It is not 4 times faster because parallelism has a cost: the states must be sent to the leader and merged
 and the final step writes on disk ("Disk Usage: 11864kB").
 */
+
+/******************************************************************************
+ *
+ * Q4. Missing data
+ *
+ ******************************************************************************/
+
+-- FIVE INDIVIDUALS WITH THE LARGEST SHARE OF ? OVER ALL THEIR CHROMOSOMES
+
+SELECT ig.ind_id, s.name AS species, i.grp, SUM(c.nmissing)::float8 / SUM(length(ig.gt)) AS missing_share
+FROM individual_genotype ig JOIN individual i ON i.id = ig.ind_id JOIN species s ON s.id = i.species, counts(ig.gt) c
+GROUP BY ig.ind_id, s.name, i.grp
+ORDER BY missing_share DESC LIMIT 5;
+
+/*
+ ind_id | species | grp |    missing_share
+--------+---------+-----+----------------------
+     40 | wolf    |   1 | 0.056355555555555555
+     44 | wolf    |   1 |  0.05563333333333333
+     42 | wolf    |   1 |  0.05561111111111111
+     41 | wolf    |   1 |               0.0549
+     43 | wolf    |   1 |  0.05481111111111111
+(5 rows)
+
+The 5 individuals with the most missing share are the individuals 40, 44, 42, 41 and 43.
+They all have ~5.5% of missing.
+
+In common: they are all wolves of group 1 and have consecutive ID.
+*/
+
+-- EXPLAIN AND PLAN
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT ig.ind_id, s.name AS species, i.grp, SUM(c.nmissing)::float8 / SUM(length(ig.gt)) AS missing_share
+FROM individual_genotype ig JOIN individual i ON i.id = ig.ind_id JOIN species s ON s.id = i.species, counts(ig.gt) c
+GROUP BY ig.ind_id, s.name, i.grp
+ORDER BY missing_share DESC LIMIT 5;
+
+/*
+ Limit  (cost=57166.15..57166.17 rows=5 width=19) (actual time=5.143..5.144 rows=5 loops=1)
+   Buffers: shared hit=2838
+   ->  Sort  (cost=57166.15..57174.25 rows=3240 width=19) (actual time=5.143..5.144 rows=5 loops=1)
+         Sort Key: (((sum(c.nmissing))::double precision / (sum(length(ig.gt)))::double precision)) DESC
+         Sort Method: top-N heapsort  Memory: 25kB
+         Buffers: shared hit=2838
+         ->  HashAggregate  (cost=57055.64..57112.34 rows=3240 width=19) (actual time=5.065..5.109 rows=540 loops=1)
+               Group Key: ig.ind_id, s.name, i.grp
+               Batches: 1  Memory Usage: 177kB
+               Buffers: shared hit=2838
+               ->  Nested Loop  (cost=287.23..32755.64 rows=1620000 width=880) (actual time=0.478..4.461 rows=1620 loops=1)
+                     Buffers: shared hit=1517
+                     ->  Merge Join  (cost=286.98..355.39 rows=1620 width=876) (actual time=0.448..0.804 rows=1620 loops=1)
+                           Merge Cond: (i.id = ig.ind_id)
+                           Buffers: shared hit=196
+                           ->  Nested Loop  (cost=0.42..43.18 rows=540 width=11) (actual time=0.010..0.146 rows=540 loops=1)
+                                 Buffers: shared hit=12
+                                 ->  Index Scan using individual_pkey on individual i  (cost=0.28..30.38 rows=540 width=8) (actual time=0.003..0.040 rows=540 loops=1)
+                                       Buffers: shared hit=6
+                                 ->  Memoize  (cost=0.14..0.18 rows=1 width=7) (actual time=0.000..0.000 rows=1 loops=540)
+                                       Cache Key: i.species
+                                       Cache Mode: logical
+                                       Hits: 537  Misses: 3  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                                       Buffers: shared hit=6
+                                       ->  Index Scan using species_pkey on species s  (cost=0.13..0.17 rows=1 width=7) (actual time=0.001..0.001 rows=1 loops=3)
+                                             Index Cond: (id = i.species)
+                                             Buffers: shared hit=6
+                           ->  Sort  (cost=286.56..290.61 rows=1620 width=869) (actual time=0.436..0.489 rows=1620 loops=1)
+                                 Sort Key: ig.ind_id
+                                 Sort Method: quicksort  Memory: 1464kB
+                                 Buffers: shared hit=184
+                                 ->  Seq Scan on individual_genotype ig  (cost=0.00..200.20 rows=1620 width=869) (actual time=0.003..0.148 rows=1620 loops=1)
+                                       Buffers: shared hit=184
+                     ->  Function Scan on counts c  (cost=0.25..10.25 rows=1000 width=4) (actual time=0.002..0.002 rows=1 loops=1620)
+                           Buffers: shared hit=1321
+ Planning:
+   Buffers: shared hit=10
+ Planning Time: 0.201 ms
+ Execution Time: 5.183 ms
+*/
+
+-- COMMENT
+
+/*
+GIN index is not used. It's useless here because it only supports @> and this query doesn't use it.
+It needs all genotype (1620 rows). A seqscan is the best choice anyway.
+
+The 1620 genotypes are read once with a Seq Scan then joined with individual and species.
+counts() is called once per genotype ("Function Scan on counts c ... loops=1620").
+It works on the runs so each call is faster (0.002 ms).
+
+The execution time is 5.183 ms. The aggregate ends at 5.109 ms.
+Most of the time is spent reading the genotypes and calling counts.
+*/
+
+/******************************************************************************
+ *
+ * Q5. Compression
+ *
+ ******************************************************************************/
+
+-- STORED SIZE VS TEXT SIZE IN individual_genotype AND individual_seq
+
+SELECT s.name AS species, 'individual_seq' AS tbl, SUM(pg_column_size(q.seq)) AS stored, SUM(pg_column_size(q.seq::text)) AS as_text
+FROM individual_seq q JOIN individual i ON i.id = q.ind_id JOIN species s ON s.id = i.species
+GROUP BY s.name
+UNION
+SELECT s.name, 'individual_genotype', SUM(pg_column_size(g.gt)), SUM(pg_column_size(g.gt::text))
+FROM individual_genotype g JOIN individual i ON i.id = g.ind_id JOIN species s ON s.id = i.species
+GROUP BY s.name
+ORDER BY species, tbl;
+
+/*
+ species |         tbl         |  stored  | as_text
+---------+---------------------+----------+----------
+ fox     | individual_genotype |   520244 |  9603360
+ fox     | individual_seq      |  6929705 | 19206720
+ jackal  | individual_genotype |   375428 |  6726600
+ jackal  | individual_seq      |  5043108 | 13453200
+ wolf    | individual_genotype |  1614708 | 27012600
+ wolf    | individual_seq      | 19592408 | 54025200
+(6 rows)
+
+individual_seq is ~ x3 smaller than its text form.
+It comes from PostgreSQL. Long sequences are compressed automatically with pglz.
+
+individual_genotype is ~ x17 smaller than its text form.
+It stores runs of 4 bytes each and doesn't depends on the number of positions in the run.
+Almost all the values are 0 so a genotype of about 27000 positions has only ~ 380 runs.
+*/
+
+-- WHEN WOULD RUN-LENGTH ENCODING LOSE?
+SELECT name AS genotype_family, pg_column_size(g) AS stored, pg_column_size(g::text) AS as_text
+FROM (VALUES ('all similars', ('1:1-1000 ' || repeat('0', 1000))::genotype),
+      ('variating', ('1:1-1000 ' || repeat('01', 500))::genotype)) v(name, g);
+
+/*
+ genotype_family | stored | as_text
+-----------------+--------+---------
+ all similars    |     24 |    1013
+ variating       |   4020 |    1013
+(2 rows)
+
+Run-length encoding wins when the same value is mostly repeated (long series of 0).
+1000 zeros are only one run (4 bytes) so the genotype needs 24 bytes (20 bytes of header).
+
+It loses when the value changes often. With a different value at every position, each position is
+one run of 4 bytes against 1 character in the text. (4020 bytes vs 1013 bytes).
+We can say that it would lose on a population with a lot of mutations or missing data.
+*/
+
+-- EXPLAIN AND PLAN
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT s.name AS species, 'individual_seq' AS tbl, SUM(pg_column_size(q.seq)) AS stored, SUM(pg_column_size(q.seq::text)) AS as_text
+FROM individual_seq q JOIN individual i ON i.id = q.ind_id JOIN species s ON s.id = i.species
+GROUP BY s.name
+UNION
+SELECT s.name, 'individual_genotype', SUM(pg_column_size(g.gt)), SUM(pg_column_size(g.gt::text))
+FROM individual_genotype g JOIN individual i ON i.id = g.ind_id JOIN species s ON s.id = i.species
+GROUP BY s.name
+ORDER BY species, tbl;
+
+/*
+ Sort  (cost=415.01..415.03 rows=6 width=80) (actual time=84.598..84.602 rows=6 loops=1)
+   Sort Key: s.name, ('individual_seq'::text)
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=13653
+   ->  HashAggregate  (cost=414.87..414.93 rows=6 width=80) (actual time=84.588..84.591 rows=6 loops=1)
+         Group Key: s.name, ('individual_seq'::text), (sum(pg_column_size(q.seq))), (sum(pg_column_size((q.seq)::text)))
+         Batches: 1  Memory Usage: 24kB
+         Buffers: shared hit=13653
+         ->  Append  (cost=155.41..414.81 rows=6 width=80) (actual time=62.695..84.586 rows=6 loops=1)
+               Buffers: shared hit=13653
+               ->  HashAggregate  (cost=155.41..155.44 rows=3 width=53) (actual time=62.694..62.698 rows=3 loops=1)
+                     Group Key: s.name
+                     Batches: 1  Memory Usage: 24kB
+                     Buffers: shared hit=12144
+                     ->  Hash Join  (cost=16.22..98.71 rows=3240 width=23) (actual time=0.115..0.989 rows=3240 loops=1)
+                           Hash Cond: (i.species = s.id)
+                           Buffers: shared hit=25
+                           ->  Hash Join  (cost=15.15..77.12 rows=3240 width=20) (actual time=0.099..0.693 rows=3240 loops=1)
+                                 Hash Cond: (q.ind_id = i.id)
+                                 Buffers: shared hit=24
+                                 ->  Seq Scan on individual_seq q  (cost=0.00..53.40 rows=3240 width=22) (actual time=0.004..0.140 rows=3240 loops=1)
+                                       Buffers: shared hit=21
+                                 ->  Hash  (cost=8.40..8.40 rows=540 width=6) (actual time=0.064..0.064 rows=540 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 29kB
+                                       Buffers: shared hit=3
+                                       ->  Seq Scan on individual i  (cost=0.00..8.40 rows=540 width=6) (actual time=0.003..0.029 rows=540 loops=1)
+                                             Buffers: shared hit=3
+                           ->  Hash  (cost=1.03..1.03 rows=3 width=7) (actual time=0.012..0.012 rows=3 loops=1)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                 Buffers: shared hit=1
+                                 ->  Seq Scan on species s  (cost=0.00..1.03 rows=3 width=7) (actual time=0.006..0.006 rows=3 loops=1)
+                                       Buffers: shared hit=1
+               ->  HashAggregate  (cost=259.31..259.34 rows=3 width=53) (actual time=21.885..21.886 rows=3 loops=1)
+                     Group Key: s_1.name
+                     Batches: 1  Memory Usage: 24kB
+                     Buffers: shared hit=1509
+                     ->  Hash Join  (cost=16.22..230.96 rows=1620 width=870) (actual time=0.074..0.658 rows=1620 loops=1)
+                           Hash Cond: (i_1.species = s_1.id)
+                           Buffers: shared hit=188
+                           ->  Hash Join  (cost=15.15..219.64 rows=1620 width=867) (actual time=0.060..0.509 rows=1620 loops=1)
+                                 Hash Cond: (g.ind_id = i_1.id)
+                                 Buffers: shared hit=187
+                                 ->  Seq Scan on individual_genotype g  (cost=0.00..200.20 rows=1620 width=869) (actual time=0.004..0.156 rows=1620 loops=1)
+                                       Buffers: shared hit=184
+                                 ->  Hash  (cost=8.40..8.40 rows=540 width=6) (actual time=0.053..0.053 rows=540 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 29kB
+                                       Buffers: shared hit=3
+                                       ->  Seq Scan on individual i_1  (cost=0.00..8.40 rows=540 width=6) (actual time=0.003..0.024 rows=540 loops=1)
+                                             Buffers: shared hit=3
+                           ->  Hash  (cost=1.03..1.03 rows=3 width=7) (actual time=0.008..0.008 rows=3 loops=1)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                 Buffers: shared hit=1
+                                 ->  Seq Scan on species s_1  (cost=0.00..1.03 rows=3 width=7) (actual time=0.006..0.006 rows=3 loops=1)
+                                       Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=20
+ Planning Time: 0.334 ms
+ Execution Time: 84.661 ms
+*/
+
+-- COMMENT
+
+/*
+GIN index is not used. It's useless here because it only supports @> and this query doesn't use it.
+The 2 tables are read completely (3240 and 1620 rows) so a seqscan is the best choice anyway.
+
+In each part (individual_seq and individual_genotype): the table is joined with individual and species (Hash Joins)
+and the sizes are summed per species (HashAggregate, 3 rows each).
+The "Append" joins the two results together (6 rows).
+The HashAggregate above the Append removes the duplicated rows.
+Then the 6 rows are sorted by species and table.
+
+The execution time is 84.661 ms. Most of it is in the individual_seq part (62.7 ms).
+*/
