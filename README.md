@@ -1,6 +1,11 @@
-# infoh417-project
+## Group members
 
-PostgreSQL extension for the INFO-H417 (Database System Architecture) project.
+| Name | Student ID |
+|---|---|
+| BAKKALI TAHERI Abdeslam | 000313191 |
+| FORTIER Nathanaël | 000651039 |
+| MAYOUX LI Emmanuel | 000650973 |
+| RUDNY Yohan | 000651348 |
 
 ## Project structure
 
@@ -81,20 +86,3 @@ Expected result:
 ```sh
 psql -d infoh417-project
 ```
-
-## Rebuilding after a code change
-
-As root:
-
-```sh
-make clean && make && make install
-```
-
-Then recreate the database so that the new version of the extension is loaded.
-
-```sh
-su postgres
-dropdb infoh417-project
-```
-
-Then run steps 3 to 5 again.

@@ -54,7 +54,7 @@ Datum reference_trans(PG_FUNCTION_ARGS)
         elog(ERROR, "called outside an aggregate");
 
     
-    if (PG_ARGISNULL(0) && PG_ARGISNULL(1)) /* On doit initialiser mais nous n'avons pas de dna de réference */
+    if (PG_ARGISNULL(0) && PG_ARGISNULL(1)) /* we should initialize the state but we have no dna to take the region from */
         PG_RETURN_NULL();
 
     if (PG_ARGISNULL(0)){

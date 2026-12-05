@@ -3,7 +3,7 @@
 
 static genotype *genotype_make(const genomic_region *region, const genotype_run *runs, int32 nruns)
 {
-    Size size = offsetof(genotype, runs) + nruns * sizeof(genotype_run);
+    Size size = sizeof(genotype) + nruns * sizeof(genotype_run);
     genotype *g;
     g = palloc0(size);
     SET_VARSIZE(g, size); /* write the length on the header */

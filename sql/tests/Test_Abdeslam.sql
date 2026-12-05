@@ -32,7 +32,7 @@ SELECT dna('2:1-7'::genomic_region, 'GATTACA');
 SELECT dna('2:1-7', 'GAT');
 -- ERROR:  sequence length (3) does not match region length (7)
 
--- s := dna('1:1-5000000', repeat('ACGT', 1250000)); -> à ajouter si possible
+-- s := dna('1:1-5000000', repeat('ACGT', 1250000)); -> to add if possible
 SELECT dna('1:1-5000000', repeat('ACGT', 1250000));
 
 SELECT region( dna('1:1-5000000', repeat('ACGT', 1250000)));
@@ -49,13 +49,13 @@ SELECT length('2:1-3 GATA'::dna);
 SELECT length('2:1-4 GAT='::dna);
 -- ERROR:  dna_make -> invalid input syntax for type dna: "GAT="
 SELECT dna_length('2:1-3 GAT');
--- SELECT length('2:1-3 GAT'); -> ne fonctionne pas
+-- SELECT length('2:1-3 GAT'); -> does not work
 
 SELECT substr('2:1001-1007 GATTACA'::dna, '2:1002-1004')
 
 
 
-/* Création des tables OK */
+/* Table creation OK */
 CREATE TABLE species (
   id          smallint PRIMARY KEY,
   name        text NOT NULL,
@@ -152,7 +152,7 @@ SELECT s.id, s.name,
 FROM species s,
      unnest(s.chromosomes) AS r;
 
-------------- BEST response simplement en table
+------------- BEST answer, simply as a table
 SELECT rq.ind_id, rq.copy, rq.chrom::smallint AS chrom, s.name, r::genomic_region AS region, dna(r::genomic_region, rq.letters)
 FROM raw_seq rq
 JOIN individual i ON i.id = rq.ind_id
@@ -161,7 +161,7 @@ CROSS JOIN LATERAL unnest(s.chromosomes) AS r
 WHERE chrom(r::genomic_region) = rq.chrom::smallint
   AND ("end"(r::genomic_region) - start(r::genomic_region) + 1) = length(rq.letters)
 ORDER BY rq.ind_id, rq.chrom, rq.copy;
---------------------------------- VERSION FINALE
+--------------------------------- FINAL VERSION
 INSERT INTO individual_seq (ind_id, copy, seq)
 SELECT rq.ind_id, rq.copy::smallint, dna(reg::genomic_region, rq.letters)
 FROM raw_seq rq
@@ -213,7 +213,7 @@ ORDER BY rq.chrom;
 ----------------------
 
 
-/* Création des tables OK*/
+/* Table creation OK */
 
 CREATE TABLE individual_seq (
   ind_id int NOT NULL REFERENCES individual,
