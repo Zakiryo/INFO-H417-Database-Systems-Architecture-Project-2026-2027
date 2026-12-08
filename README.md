@@ -1,12 +1,3 @@
-## Group members
-
-| Name | Student ID |
-|---|---|
-| BAKKALI TAHERI Abdeslam | 000313191 |
-| FORTIER Nathanaël | 000651039 |
-| MAYOUX LI Emmanuel | 000650973 |
-| RUDNY Yohan | 000651348 |
-
 ## Project structure
 
 | Path | Content |
